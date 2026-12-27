@@ -1,0 +1,7 @@
+[
+  {"id": "1042", "item": "Headphones", "amount": 80, "delivered_days_ago": 5, "final_sale": false, "payment_fails": false},
+  {"id": "1043", "item": "Desk lamp", "amount": 35, "delivered_days_ago": 60, "final_sale": false, "payment_fails": false},
+  {"id": "1044", "item": "Clearance jacket", "amount": 50, "delivered_days_ago": 3, "final_sale": true, "payment_fails": false},
+  {"id": "1045", "item": "Keyboard", "amount": 60, "delivered_days_ago": null, "final_sale": false, "payment_fails": false},
+  {"id": "1046", "item": "Coffee maker", "amount": 120, "delivered_days_ago": 4, "final_sale": false, "payment_fails": true}
+]

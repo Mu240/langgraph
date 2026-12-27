@@ -1,6 +1,17 @@
 import pytest
+from langchain_core.messages import HumanMessage
 
-from refund_desk import llm
+from refund_desk import llm, shop
+
+
+def ask(text):
+    """The state at the start of a run: one customer message."""
+    return {"messages": [HumanMessage(text)]}
+
+
+@pytest.fixture(autouse=True)
+def temporary_shop_database(monkeypatch, tmp_path):
+    monkeypatch.setattr(shop, "DB_PATH", str(tmp_path / "shop.sqlite"))
 
 
 @pytest.fixture
