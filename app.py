@@ -110,12 +110,11 @@ def show_run(graph, thread_id):
     request = runs.pending_approval(graph, thread_id)
     stopped = runs.is_stopped(graph, thread_id)
 
-    place = st.empty()
-    place.graphviz_chart(diagram.draw(visited, visited[-1] if request or stopped else None))
-    st.caption("Green: done. Orange: running or waiting. Path: " + " > ".join(visited))
-
     conversation, details = st.columns(2)
     with details:
+        place = st.empty()
+        place.graphviz_chart(diagram.draw(visited, visited[-1] if request or stopped else None))
+        st.caption("Green: done. Orange: running or waiting. Path: " + " > ".join(visited))
         show_state(state)
     with conversation:
         for message in state["messages"]:
