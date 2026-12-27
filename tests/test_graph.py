@@ -19,7 +19,7 @@ REFUND = {"refund_id": "R-1", "order_id": "1042", "amount": 80}
         ({}, ["order_agent", "escalate"]),
         ({"error": "x"}, ["escalate"]),
         ({"order": ORDER}, ["policy_agent"]),
-        ({"order": ORDER, "policy_decision": DENIED}, ["finish", "escalate"]),
+        ({"order": ORDER, "policy_decision": DENIED}, ["finish"]),
         ({"order": ORDER, "policy_decision": ALLOWED}, ["refund_agent"]),
         ({"order": ORDER, "policy_decision": ALLOWED, "approval": "rejected"}, ["finish"]),
         (

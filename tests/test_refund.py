@@ -3,7 +3,14 @@ from langgraph.graph import END, START, StateGraph
 
 from refund_desk import shop
 from refund_desk.refund import issue_refund, refund_agent
-from refund_desk.runs import decide, list_threads, open_checkpointer, pending_approval, start
+from refund_desk.runs import (
+    decide,
+    list_threads,
+    open_checkpointer,
+    pending_approval,
+    start,
+    steps,
+)
 from refund_desk.state import RefundState
 
 
@@ -104,6 +111,20 @@ def test_threads_are_listed_newest_first_and_kept_apart(graph, checkpointer):
     assert list_threads(checkpointer) == ["t2", "t1"]
     assert pending_approval(graph, "t1") is not None
     assert pending_approval(graph, "t2") is None
+
+
+def test_steps_show_the_path_once(graph):
+    decide(graph, "t1", "approved")
+    assert steps(graph, "t1") == ["allowed_order", "refund_agent"]
+
+
+def test_each_step_is_reported_as_it_starts(checkpointer):
+    seen = []
+    graph = refund_only_graph(checkpointer)
+    start(graph, "t1", "Order 1042 broke", on_step=seen.append)
+    assert seen == ["allowed_order", "refund_agent"]
+    decide(graph, "t1", "approved", on_step=seen.append)
+    assert seen == ["allowed_order", "refund_agent", "refund_agent"]
 
 
 def test_unknown_thread_has_nothing_to_approve(graph):

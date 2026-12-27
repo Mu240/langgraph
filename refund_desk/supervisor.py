@@ -36,7 +36,7 @@ def allowed_steps(state: RefundState) -> list[str]:
     if not state.get("policy_decision"):
         return ["policy_agent"]
     if not state["policy_decision"]["allowed"]:
-        return ["finish", "escalate"]
+        return ["finish"]
     return ["refund_agent"]
 
 
