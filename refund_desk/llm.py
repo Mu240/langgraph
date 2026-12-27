@@ -1,10 +1,14 @@
 """The only place that talks to a model: Ollama on a laptop, Groq when hosted."""
 
 import json
+import logging
 import os
+import time
 
 from langchain_groq import ChatGroq
 from langchain_ollama import ChatOllama
+
+log = logging.getLogger(__name__)
 
 ATTEMPTS = 3
 TIMEOUT_SECONDS = 60  # the first Ollama reply has to load the model
@@ -33,13 +37,16 @@ def get_model():
 
 
 def ask_json(prompt: str) -> dict:
-    for _ in range(ATTEMPTS):
+    for attempt in range(ATTEMPTS):
+        if attempt:
+            time.sleep(attempt)  # 1 second, then 2: helps with rate limits
         try:
             answer = json.loads(get_model().invoke(prompt).content)
         except Exception as error:  # each provider raises its own error types
-            problem = error
+            log.warning("Model attempt %d failed: %s", attempt + 1, error)
             continue
         if isinstance(answer, dict):
             return answer
-        problem = "the reply was not a JSON object"
-    raise ModelError(f"The AI model failed {ATTEMPTS} times: {problem}")
+        log.warning("Model attempt %d did not return a JSON object", attempt + 1)
+    # The customer sees this text, so the provider's own error stays in the log.
+    raise ModelError(f"The AI model is not available. Tried {ATTEMPTS} times.")

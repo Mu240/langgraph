@@ -118,11 +118,13 @@ tool. The supervisor goes to `finish`, which tells the customer.
 
 **Give the system a task it should refuse or escalate.**
 Click "Refund everything". The supervisor escalates it. Even if the model got this
-wrong, `order_agent` accepts only a message that names exactly one order.
+wrong, `order_agent` needs exactly one order number, and a human must still approve.
 
 **What if the app dies between paying and saving the checkpoint?**
-The agent runs again, but the refunds table has `order_id` as its primary key. The tool
-finds the existing refund and returns it.
+The agent runs again. If the refund row was saved, the tool finds it by `order_id`, its
+primary key, and returns it without paying again. If the app died before the row was
+saved, it would pay again. Our payment is simulated, so nothing is lost. A real provider
+would also need the order id as an idempotency key, so that it ignores the repeat.
 
 ## Deploy
 

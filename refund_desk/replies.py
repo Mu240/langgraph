@@ -6,6 +6,7 @@ a refund that did not happen.
 
 from langchain_core.messages import AIMessage
 
+from refund_desk import shop
 from refund_desk.state import RefundState
 
 
@@ -17,7 +18,11 @@ def finish(state: RefundState) -> dict:
             f"is done. Reference: {refund['refund_id']}."
         )
     elif state.get("approval") == "rejected":
-        text = "Our team reviewed your request and declined it. No refund was issued."
+        text = "Our team reviewed your request and declined it. "
+        if shop.refund_exists(state["order"]["id"]):  # paid through another request
+            text += "This order was already refunded earlier."
+        else:
+            text += "No refund was issued."
     else:
         text = f"We cannot refund this order. {state['policy_decision']['explanation']}"
     return {"messages": [AIMessage(text)]}

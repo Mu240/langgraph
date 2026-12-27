@@ -32,8 +32,11 @@ def run_live(place, visited, action, *args):
         place.graphviz_chart(diagram.draw(visited, active=node))
         visited.append(node)
 
-    with st.spinner("The agents are working..."):
-        action(*args, on_step=on_step)
+    try:
+        with st.spinner("The agents are working..."):
+            action(*args, on_step=on_step)
+    except runs.RunRefused:  # another browser tab got there first
+        st.session_state.notice = "This request was already handled in another tab."
 
 
 def show_new_request(graph):
@@ -100,6 +103,8 @@ def show_run(graph, thread_id):
     st.caption(f"thread_id: {thread_id}")
     if notice := st.session_state.pop("notice", None):
         st.warning(notice)
+    if runs.is_working(thread_id):
+        st.info("The agents are working on this in another tab. Open it again in a few seconds.")
     state = graph.get_state({"configurable": {"thread_id": thread_id}}).values
     visited = runs.steps(graph, thread_id)
     request = runs.pending_approval(graph, thread_id)
@@ -117,10 +122,7 @@ def show_run(graph, thread_id):
             with st.chat_message("user" if message.type == "human" else "assistant"):
                 st.text(message.content)
         if request and (decision := ask_for_approval(request)):
-            try:
-                run_live(place, visited, runs.decide, graph, thread_id, decision)
-            except ValueError:  # already decided in another browser tab
-                st.session_state.notice = "This request was already decided."
+            run_live(place, visited, runs.decide, graph, thread_id, decision)
             st.rerun()
         if stopped:
             st.warning("This run was cut off before it finished.")

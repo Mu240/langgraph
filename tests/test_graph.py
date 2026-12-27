@@ -112,6 +112,15 @@ def test_full_run_rejected(fake_model, graph):
     assert not shop.refund_exists("1042")
 
 
+def test_rejecting_a_duplicate_request_admits_the_earlier_refund(fake_model, graph):
+    to_approval = [*answers(), {"next": "refund_agent"}]
+    fake_model([*to_approval, *to_approval, {"next": "finish"}, {"next": "finish"}])
+    start(graph, "t1", "Order 1042 arrived broken")
+    start(graph, "t2", "Order 1042 arrived broken")
+    decide(graph, "t1", "approved")
+    assert "already refunded" in reply(decide(graph, "t2", "rejected"))
+
+
 def test_denied_order_never_asks_for_approval(fake_model, graph):
     fake_model([*answers("1043"), {"next": "refund_agent"}])
     state = start(graph, "t1", "Order 1043 arrived broken")

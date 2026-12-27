@@ -20,7 +20,15 @@ class StubModel:
 
 
 @pytest.fixture
-def stub(monkeypatch):
+def waits(monkeypatch):
+    """Record the pauses between attempts instead of sleeping."""
+    seconds = []
+    monkeypatch.setattr("time.sleep", seconds.append)
+    return seconds
+
+
+@pytest.fixture
+def stub(monkeypatch, waits):
     def install(*replies):
         model = StubModel(replies)
         monkeypatch.setattr(llm, "get_model", lambda: model)
@@ -46,3 +54,17 @@ def test_gives_up_after_three_attempts(stub, reply):
     with pytest.raises(llm.ModelError):
         llm.ask_json("x")
     assert model.calls == 3
+
+
+def test_waits_longer_before_each_retry(stub, waits):
+    stub("not json")
+    with pytest.raises(llm.ModelError):
+        llm.ask_json("x")
+    assert waits == [1, 2]
+
+
+def test_provider_details_are_not_in_the_error(stub):
+    stub(RuntimeError("429 rate limit for organization org_123"))
+    with pytest.raises(llm.ModelError) as caught:
+        llm.ask_json("x")
+    assert "org_123" not in str(caught.value)

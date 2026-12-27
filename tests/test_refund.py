@@ -4,7 +4,9 @@ from langgraph.graph import END, START, StateGraph
 from refund_desk import shop
 from refund_desk.refund import issue_refund, refund_agent
 from refund_desk.runs import (
+    continue_run,
     decide,
+    is_stopped,
     list_threads,
     open_checkpointer,
     pending_approval,
@@ -125,6 +127,34 @@ def test_each_step_is_reported_as_it_starts(checkpointer):
     assert seen == ["allowed_order", "refund_agent"]
     decide(graph, "t1", "approved", on_step=seen.append)
     assert seen == ["allowed_order", "refund_agent", "refund_agent"]
+
+
+def test_a_working_run_cannot_be_started_twice(checkpointer):
+    graph = refund_only_graph(checkpointer)
+    refused = []
+
+    def from_another_tab(node):
+        assert not is_stopped(graph, "t1")
+        with pytest.raises(ValueError):
+            continue_run(graph, "t1")
+        refused.append(node)
+
+    start(graph, "t1", "Order 1042 broke", on_step=from_another_tab)
+    decide(graph, "t1", "approved", on_step=from_another_tab)
+    assert refused == ["allowed_order", "refund_agent", "refund_agent"]
+
+
+def test_a_crashed_run_can_be_resumed(checkpointer):
+    graph = refund_only_graph(checkpointer)
+
+    def crash(node):
+        raise RuntimeError("killed")
+
+    with pytest.raises(RuntimeError):
+        start(graph, "t1", "Order 1042 broke", on_step=crash)
+    assert is_stopped(graph, "t1")
+    continue_run(graph, "t1")
+    assert pending_approval(graph, "t1") is not None
 
 
 def test_unknown_thread_has_nothing_to_approve(graph):
